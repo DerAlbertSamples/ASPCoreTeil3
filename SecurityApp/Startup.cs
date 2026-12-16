@@ -18,7 +18,7 @@ namespace SecurityApp
 {
     public class Startup
     {
-        public Startup(IHostingEnvironment env)
+        public Startup(IWebHostEnvironment env)
         {
             var builder = new ConfigurationBuilder()
                 .SetBasePath(env.ContentRootPath)
@@ -51,20 +51,49 @@ namespace SecurityApp
                 });
 
             });
+            services.AddAuthentication(options =>
+                {
+                    options.DefaultScheme = "MyCookies";
+                })
+                .AddCookie("MyCookies", options =>
+                {
+                    options.Cookie.HttpOnly = true;
+                    options.LoginPath = new PathString("/Security/Login");
+                    options.AccessDeniedPath = new PathString("/Security/Nope");
+                })
+                .AddCookie("External", options =>
+                {
+                    options.Cookie.HttpOnly = true;
+                })
+                .AddOpenIdConnect("Google", options =>
+                {
+                    options.SignInScheme = "External";
+                    options.Authority = "https://accounts.google.com/";
+                    options.ClientId = "906661353041-3671qbksstne9jdue54j10d1n83tejjs.apps.googleusercontent.com";
+                    options.ClientSecret = "GeA_0EQiOKrQ469CQmjdJ2It";
+                    options.TokenValidationParameters = new TokenValidationParameters()
+                    {
+                        NameClaimType = "name"
+                    };
+                });
+
+            services.AddLogging(builder =>
+            {
+                builder.AddConfiguration(Configuration.GetSection("Logging"));
+                builder.AddConsole();
+                builder.AddDebug();
+            });
+
             services.AddMvc();
             services.AddScoped<IInvoiceService, InvoiceService>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IHostingEnvironment env, ILoggerFactory loggerFactory)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-            loggerFactory.AddConsole(Configuration.GetSection("Logging"));
-            loggerFactory.AddDebug();
-
-            if (env.IsDevelopment())
+            if (env.EnvironmentName == "Development")
             {
                 app.UseDeveloperExceptionPage();
-                app.UseBrowserLink();
             }
             else
             {
@@ -73,46 +102,16 @@ namespace SecurityApp
 
             app.UseStaticFiles();
 
-            app.UseCookieAuthentication(new CookieAuthenticationOptions()
+            app.UseRouting();
+
+            app.UseAuthentication();
+            app.UseAuthorization();
+
+            app.UseEndpoints(endpoints =>
             {
-                AuthenticationScheme = "MyCookies",
-                CookieHttpOnly = true,
-                LoginPath = new PathString("/Security/Login"),
-                AccessDeniedPath = new PathString("/Security/Nope"),
-                AutomaticAuthenticate = true,
-                AutomaticChallenge = true
-            });
-
-            app.UseCookieAuthentication(new CookieAuthenticationOptions()
-            {
-                AuthenticationScheme = "External",
-                CookieHttpOnly = true,
-                AutomaticAuthenticate = false,
-                AutomaticChallenge = false
-            });
-
-
-            app.UseOpenIdConnectAuthentication(new OpenIdConnectOptions()
-                {
-                    AuthenticationScheme = "Google",
-                    SignInScheme = "External",
-                    Authority = "https://accounts.google.com/",
-                    ClientId = "906661353041-3671qbksstne9jdue54j10d1n83tejjs.apps.googleusercontent.com",
-                    ClientSecret = "GeA_0EQiOKrQ469CQmjdJ2It",
-                    TokenValidationParameters = new TokenValidationParameters()
-                    {
-                        NameClaimType = "name"
-                    },
-                    AutomaticAuthenticate = false,
-                    AutomaticChallenge = false
-                }
-            );
-
-            app.UseMvc(routes =>
-            {
-                routes.MapRoute(
+                endpoints.MapControllerRoute(
                     name: "default",
-                    template: "{controller=Home}/{action=Index}/{id?}");
+                    pattern: "{controller=Home}/{action=Index}/{id?}");
             });
         }
     }

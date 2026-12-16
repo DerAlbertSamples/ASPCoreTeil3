@@ -29,7 +29,7 @@ namespace SecurityApp.Controllers
                 return NotFound();
 
 
-            if (await _authorizationService.AuthorizeAsync(User, "Fo"))
+            if ((await _authorizationService.AuthorizeAsync(User, "Fo")).Succeeded)
             {
                 return View();
             }
