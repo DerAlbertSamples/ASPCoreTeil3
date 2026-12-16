@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using SecurityApp.Models;
 
@@ -30,7 +30,7 @@ namespace SecurityApp.Controllers
                     }, "password");
 
                     var principal = new ClaimsPrincipal(identity);
-                    await HttpContext.Authentication.SignInAsync("MyCookies", principal);
+                    await HttpContext.SignInAsync("MyCookies", principal);
                     return LocalRedirect(model.ReturnUrl);
                 }
             }
@@ -40,7 +40,7 @@ namespace SecurityApp.Controllers
         [HttpPost]
         public async Task<IActionResult> Logout()
         {
-            await HttpContext.Authentication.SignOutAsync("MyCookies");
+            await HttpContext.SignOutAsync("MyCookies");
             return Redirect("~/");
         }
 
@@ -57,8 +57,8 @@ namespace SecurityApp.Controllers
 
         public async Task<IActionResult> External()
         {
-            var authInfo = await HttpContext.Authentication.GetAuthenticateInfoAsync("External");
-            if (authInfo == null)
+            var authInfo = await HttpContext.AuthenticateAsync("External");
+            if (!authInfo.Succeeded)
             {
                 return NotFound();
             }
@@ -66,8 +66,8 @@ namespace SecurityApp.Controllers
             var returnUrl = "~/";
             authInfo.Properties.Items.TryGetValue("returnUrl", out returnUrl);
 
-            await HttpContext.Authentication.SignInAsync("MyCookies", authInfo.Principal);
-            await HttpContext.Authentication.SignOutAsync("External");
+            await HttpContext.SignInAsync("MyCookies", authInfo.Principal);
+            await HttpContext.SignOutAsync("External");
 
             return LocalRedirect(returnUrl);
         }

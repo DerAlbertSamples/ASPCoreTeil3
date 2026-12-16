@@ -19,7 +19,7 @@ namespace SecurityApp.Security
             OperationAuthorizationRequirement requirement,
             Invoice invoice)
         {
-            if (await _authorizationService.AuthorizeAsync(context.User, "InvoiceReader"))
+            if ((await _authorizationService.AuthorizeAsync(context.User, "InvoiceReader")).Succeeded)
             {
                 if (invoice.MandantId == 2)
                 {
